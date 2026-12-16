@@ -1723,7 +1723,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
     <!-- =========================================================
          FLOATING MINI MUSIC PLAYER PILL (ANCHORED IN MOBILE FRAME)
          ========================================================= -->
-    <div id="music-player-pill" class="hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-40">
+    <div id="music-player-pill" class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-40 hidden">
       <button onclick="toggleMusic()" class="pointer-events-auto flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-white/92 backdrop-blur-md shadow-lg border border-rose-100 text-left transition active:scale-95">
         <div id="vinyl-disc" class="w-8 h-8 rounded-full bg-stone-900 flex items-center justify-center relative shrink-0">
           <div class="w-2.5 h-2.5 rounded-full bg-rose-400"></div>
@@ -1771,15 +1771,15 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
 
       <!-- Tabs -->
       <div class="flex border-b border-stone-100 px-3 pt-2 gap-1 bg-white text-xs font-semibold">
-        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">1. Kuis &amp; Sampul</button>
+        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">1. Kuis &amp; Sampul</button>
         <button id="tab-btn-2" onclick="switchEditorTab(2)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">2. Our Story (10)</button>
-        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">3. Teks &amp; Musik</button>
+        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">3. Teks &amp; Musik</button>
       </div>
 
       <!-- Tab Content Scroll Area -->
       <div class="p-4 overflow-y-auto flex-1 space-y-4">
         <!-- TAB 1: Quiz Photos, Note Polaroid, Story Hero -->
-        <div id="editor-tab-1" class="space-y-4 hidden">
+        <div id="editor-tab-1" class="space-y-4">
           <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-3">
             <p class="text-xs font-bold text-rose-800">Foto Tebak Pacar (Halaman 2)</p>
             <div id="editor-quiz-photos" class="space-y-2.5"><div class="flex items-center justify-between gap-2.5 bg-white p-2.5 rounded-xl border border-rose-100">
@@ -2040,7 +2040,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
         </div>
 
         <!-- TAB 3: Letter Text & Music -->
-        <div id="editor-tab-3" class="space-y-4">
+        <div id="editor-tab-3" class="space-y-4 hidden">
           <div class="space-y-2">
             <label for="edit-note-body" class="block text-xs font-bold text-stone-700">Isi Surat ("To my favorite person")</label>
             <textarea id="edit-note-body" rows="6" oninput="updateNoteBody()" class="w-full p-3 rounded-xl bg-cream/60 border border-rose-200/80 text-xs text-stone-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-300"></textarea>
