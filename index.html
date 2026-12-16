@@ -1112,8 +1112,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   <!-- =========================================================
        TOAST MESSAGE BOX (NO alert/confirm)
        ========================================================= -->
-  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none transition-all duration-300 w-[90%] max-w-[380px] opacity-100 translate-y-0">
-    <div id="toast-inner" class="px-4 py-3 rounded-2xl bg-stone-900/92 text-white text-xs font-medium text-center shadow-xl backdrop-blur-md border border-white/10">Berhasil dipulihkan! (14 foto + lagu MP3) 🌷</div>
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none transition-all duration-300 w-[90%] max-w-[380px] opacity-0 -translate-y-3 hidden">
+    <div id="toast-inner" class="px-4 py-3 rounded-2xl bg-stone-900/92 text-white text-xs font-medium text-center shadow-xl backdrop-blur-md border border-white/10"></div>
   </div>
 
   <!-- =========================================================
@@ -1735,7 +1735,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
           <span id="music-icon">▶</span>
         </div>
       </button>
-      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://0hflv07t9imfli19xsycl8w0fxesh42ua0xrrlv9l5h1nykbkm-h1039199418.scf.usercontent.goog/3c459257-c553-4b08-9946-464cc707fba8"></audio>
+      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://5qj29kq7scvnkdq9lpukq7drvhxrhqr71dm03wwvhis8cq5xzk-h1039199418.scf.usercontent.goog/a9f53f0a-a93b-4656-b1f8-100f0613df3f"></audio>
     </div>
 
   </div> <!-- End #mobile-shell -->
@@ -2197,6 +2197,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
     let bloomBadgeTimer = null;
     let bloomSpritesCache = null;
     let toastTimer = null;
+    let toastHideTimer = null;
 
     let isMusicPlaying = false;
     let toneSynth = null;
@@ -2207,17 +2208,37 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
     // =========================================================
     // TOAST NOTIFICATION (NO alert / confirm)
     // =========================================================
-    function showToast(message, duration = 2600) {
+    function hideToastImmediate() {
+      clearTimeout(toastTimer);
+      clearTimeout(toastHideTimer);
+      const box = document.getElementById('toast-box');
+      const inner = document.getElementById('toast-inner');
+      if (box) {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('hidden', 'opacity-0', '-translate-y-3');
+      }
+      if (inner) inner.textContent = '';
+    }
+
+    function showToast(message, duration = 2200) {
       const box = document.getElementById('toast-box');
       const inner = document.getElementById('toast-inner');
       if (!box || !inner) return;
-      inner.textContent = message;
-      box.classList.remove('opacity-0', '-translate-y-3');
-      box.classList.add('opacity-100', 'translate-y-0');
       clearTimeout(toastTimer);
+      clearTimeout(toastHideTimer);
+      inner.textContent = message;
+      box.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        box.classList.remove('opacity-0', '-translate-y-3');
+        box.classList.add('opacity-100', 'translate-y-0');
+      });
       toastTimer = setTimeout(() => {
         box.classList.remove('opacity-100', 'translate-y-0');
         box.classList.add('opacity-0', '-translate-y-3');
+        toastHideTimer = setTimeout(() => {
+          box.classList.add('hidden');
+          inner.textContent = '';
+        }, 320);
       }, duration);
     }
 
@@ -4091,6 +4112,21 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
           if (modal) modal.classList.add('hidden');
         });
 
+        // Pastikan toast & status tes editor dibersihkan total agar tidak pernah nyangkut di halaman hosting
+        const toastBox = clone.querySelector('#toast-box');
+        if (toastBox) {
+          toastBox.classList.remove('opacity-100', 'translate-y-0');
+          toastBox.classList.add('hidden', 'opacity-0', '-translate-y-3');
+        }
+        const toastInner = clone.querySelector('#toast-inner');
+        if (toastInner) toastInner.textContent = '';
+
+        const testStatus = clone.querySelector('#test-notify-status');
+        if (testStatus) {
+          testStatus.classList.add('hidden');
+          testStatus.textContent = '';
+        }
+
         // Reset elemen runtime dinamis agar halaman mulai bersih saat dibuka Zahra
         const overlay = clone.querySelector('#tulip-bloom-overlay');
         if (overlay) {
@@ -4264,6 +4300,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
     // BOOTSTRAP ON WINDOW LOAD
     // =========================================================
     window.addEventListener('load', async () => {
+      hideToastImmediate();
       await loadAppData();
       prepareCustomAudio();
       loadSavedAnswers();
