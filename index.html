@@ -1736,7 +1736,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
           <span id="music-icon">▶</span>
         </div>
       </button>
-      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://34hkdk4l3318vl8k2rs2zw8qgmvstxcuas3u1ldr79snxpidw6-h1039199418.scf.usercontent.goog/140fb903-5ce5-431e-b70d-fbef20f7e3d7"></audio>
+      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://4hma0hhdqxaoor8pnjws9ydfk9xf9srix0bewuie98dmlbpaza-h1039199418.scf.usercontent.goog/80a11a5b-bed0-48da-9c5d-2c3eddcf8563"></audio>
     </div>
 
   </div> <!-- End #mobile-shell -->
@@ -1771,15 +1771,15 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
 
       <!-- Tabs -->
       <div class="flex border-b border-stone-100 px-3 pt-2 gap-1 bg-white text-xs font-semibold">
-        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">1. Kuis &amp; Sampul</button>
+        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">1. Kuis &amp; Sampul</button>
         <button id="tab-btn-2" onclick="switchEditorTab(2)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">2. Our Story (10)</button>
-        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">3. Teks &amp; Musik</button>
+        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">3. Teks &amp; Musik</button>
       </div>
 
       <!-- Tab Content Scroll Area -->
       <div class="p-4 overflow-y-auto flex-1 space-y-4">
         <!-- TAB 1: Quiz Photos, Note Polaroid, Story Hero -->
-        <div id="editor-tab-1" class="space-y-4">
+        <div id="editor-tab-1" class="space-y-4 hidden">
           <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-3">
             <p class="text-xs font-bold text-rose-800">Foto Tebak Pacar (Halaman 2)</p>
             <div id="editor-quiz-photos" class="space-y-2.5"><div class="flex items-center justify-between gap-2.5 bg-white p-2.5 rounded-xl border border-rose-100">
@@ -1880,7 +1880,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
         </div>
 
         <!-- TAB 2: Our Story Polaroids -->
-        <div id="editor-tab-2" class="hidden space-y-3">
+        <div id="editor-tab-2" class="space-y-3 hidden">
           <div class="p-3 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-between gap-2">
             <div>
               <p class="text-xs font-bold text-rose-900">Upload Massal Foto Polaroid</p>
@@ -2040,7 +2040,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
         </div>
 
         <!-- TAB 3: Letter Text & Music -->
-        <div id="editor-tab-3" class="hidden space-y-4">
+        <div id="editor-tab-3" class="space-y-4">
           <div class="space-y-2">
             <label for="edit-note-body" class="block text-xs font-bold text-stone-700">Isi Surat ("To my favorite person")</label>
             <textarea id="edit-note-body" rows="6" oninput="updateNoteBody()" class="w-full p-3 rounded-xl bg-cream/60 border border-rose-200/80 text-xs text-stone-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-300"></textarea>
@@ -3703,20 +3703,10 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
       try {
         // 1. Web3Forms Access Key (Format resmi JSON + Accept: application/json agar tidak kena redirect/CORS)
         if (uuidMatch) {
-          const messageBody = [
-            `1. Nama Lengkap Pacar: ${answersObj.name || '-'}`,
-            `2. Umur Pacar: ${answersObj.age || '-'}`,
-            `3. Lama Kenal: ${answersObj.duration || '-'}`,
-            `4. Hal Paling Disuka:\n${answersObj.like || '-'}`,
-            `5. Hal yang Gak Disuka:\n${answersObj.dislike || '-'}`
-          ].join('\n\n');
-
           const jsonPayload = {
             access_key: uuidMatch[0],
             subject: subjectText,
             from_name: 'Website Untuk Zahra',
-            name: (answersObj.name || 'Zahra').trim(),
-            message: messageBody,
             ...formattedFields
           };
 
