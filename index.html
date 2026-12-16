@@ -1736,7 +1736,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
           <span id="music-icon">▶</span>
         </div>
       </button>
-      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://322sp8p7h5u4clwtac8in7arq0cd3hvhdcdmwvr0hwuhnlh8ou-h1039199418.scf.usercontent.goog/1bf922dd-d09f-41d1-945e-f0a824adc121"></audio>
+      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://4r1fowewlwjvbqzanjvy9qxipnztqybsvg5x7zohl5jv70hg17-h1039199418.scf.usercontent.goog/568d152c-b2ea-4a5b-8f55-6a4ef40a34e5"></audio>
     </div>
 
   </div> <!-- End #mobile-shell -->
@@ -1771,15 +1771,15 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
 
       <!-- Tabs -->
       <div class="flex border-b border-stone-100 px-3 pt-2 gap-1 bg-white text-xs font-semibold">
-        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">1. Kuis &amp; Sampul</button>
+        <button id="tab-btn-1" onclick="switchEditorTab(1)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">1. Kuis &amp; Sampul</button>
         <button id="tab-btn-2" onclick="switchEditorTab(2)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">2. Our Story (10)</button>
-        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-transparent text-stone-400">3. Teks &amp; Musik</button>
+        <button id="tab-btn-3" onclick="switchEditorTab(3)" class="flex-1 py-2.5 rounded-t-xl border-b-2 border-rose-500 text-rose-600">3. Teks &amp; Musik</button>
       </div>
 
       <!-- Tab Content Scroll Area -->
       <div class="p-4 overflow-y-auto flex-1 space-y-4">
         <!-- TAB 1: Quiz Photos, Note Polaroid, Story Hero -->
-        <div id="editor-tab-1" class="space-y-4">
+        <div id="editor-tab-1" class="space-y-4 hidden">
           <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-100 space-y-3">
             <p class="text-xs font-bold text-rose-800">Foto Tebak Pacar (Halaman 2)</p>
             <div id="editor-quiz-photos" class="space-y-2.5"><div class="flex items-center justify-between gap-2.5 bg-white p-2.5 rounded-xl border border-rose-100">
@@ -1880,7 +1880,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
         </div>
 
         <!-- TAB 2: Our Story Polaroids -->
-        <div id="editor-tab-2" class="space-y-3 hidden">
+        <div id="editor-tab-2" class="hidden space-y-3">
           <div class="p-3 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-between gap-2">
             <div>
               <p class="text-xs font-bold text-rose-900">Upload Massal Foto Polaroid</p>
@@ -2040,7 +2040,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
         </div>
 
         <!-- TAB 3: Letter Text & Music -->
-        <div id="editor-tab-3" class="space-y-4 hidden">
+        <div id="editor-tab-3" class="space-y-4">
           <div class="space-y-2">
             <label for="edit-note-body" class="block text-xs font-bold text-stone-700">Isi Surat ("To my favorite person")</label>
             <textarea id="edit-note-body" rows="6" oninput="updateNoteBody()" class="w-full p-3 rounded-xl bg-cream/60 border border-rose-200/80 text-xs text-stone-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-300"></textarea>
@@ -2055,12 +2055,14 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
             <label class="block text-xs font-bold text-rose-900">Penerima Jawaban Zahra (Otomatis &amp; Rahasia)</label>
             <input id="edit-notify-target" type="text" placeholder="Tempel Access Key Web3Forms / Formspree / Discord" oninput="updateNotifyTarget()" class="w-full p-3 rounded-xl bg-white border border-rose-200 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-rose-300">
             <div class="flex items-center gap-2">
-              <button type="button" id="test-notify-btn" onclick="testNotifyDelivery()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700 transition active:scale-95 shrink-0">🧪 Tes Kirim Sekarang</button>
+              <button type="button" id="test-notify-btn" onclick="testNotifyDelivery()" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700 transition active:scale-95 shrink-0">
+                🧪 Tes Kirim Sekarang
+              </button>
               <a href="https://web3forms.com/#start" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-white border border-rose-200 text-rose-700 text-[11px] font-semibold hover:bg-rose-50 transition truncate">
                 🔑 Ambil Access Key Gratis →
               </a>
             </div>
-            <p id="test-notify-status" class="text-[11px] font-medium px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hidden"></p>
+            <p id="test-notify-status" class="hidden text-[11px] font-medium px-2.5 py-2 rounded-xl"></p>
             <p class="text-[10px] text-stone-500 leading-relaxed">
               <b>Paling cepat &amp; anti-gagal (pakai Web3Forms):</b> klik <i>Ambil Access Key Gratis</i> di atas → masukkan Gmail kamu (tanpa daftar/password) → salin kode Access Key dari inbox Gmail lalu tempel di kolom atas. Bisa juga tempel link <b>Formspree</b> atau <b>Discord Webhook</b>.
             </p>
@@ -2190,6 +2192,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
     let tulipDismissed = false;
     let answersSentToServer = false;
     let inFlightSendPromise = null;
+    let lastSendReason = '';
     let customAudioBlobUrl = '';
     let bloomRafId = null;
     let bloomAutoTimer = null;
@@ -3700,25 +3703,61 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
         : null;
 
       try {
-        // 1. Web3Forms Access Key (Recommended: FormData tanpa CORS preflight, instan ke Gmail)
+        // 1. Web3Forms Access Key (Format resmi JSON + Accept: application/json agar tidak kena redirect/CORS)
         if (uuidMatch) {
-          const fd = new FormData();
-          fd.append('access_key', uuidMatch[0]);
-          fd.append('subject', subjectText);
-          fd.append('from_name', 'Website Untuk Zahra');
-          Object.entries(formattedFields).forEach(([k, v]) => fd.append(k, v));
+          const messageBody = [
+            `1. Nama Lengkap Pacar: ${answersObj.name || '-'}`,
+            `2. Umur Pacar: ${answersObj.age || '-'}`,
+            `3. Lama Kenal: ${answersObj.duration || '-'}`,
+            `4. Hal Paling Disuka:\n${answersObj.like || '-'}`,
+            `5. Hal yang Gak Disuka:\n${answersObj.dislike || '-'}`
+          ].join('\n\n');
 
-          const res = await fetchWithTimeout('https://api.web3forms.com/submit', {
-            method: 'POST',
-            body: fd
-          }, 9000);
-          const data = await res.json().catch(() => null);
-          if (res.ok && data && data.success) {
+          const jsonPayload = {
+            access_key: uuidMatch[0],
+            subject: subjectText,
+            from_name: 'Website Untuk Zahra',
+            name: (answersObj.name || 'Zahra').trim(),
+            message: messageBody,
+            ...formattedFields
+          };
+
+          let res = null;
+          let data = null;
+
+          // Percobaan utama: application/json (standar resmi Web3Forms JS API)
+          try {
+            res = await fetchWithTimeout('https://api.web3forms.com/submit', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify(jsonPayload)
+            }, 14000);
+            data = await res.json().catch(() => null);
+          } catch (jsonErr) {
+            console.warn('Web3Forms JSON attempt failed, trying FormData fallback:', jsonErr);
+          }
+
+          // Cadangan otomatis jika percobaan JSON gagal/terputus: FormData dengan Accept: application/json
+          if (!res || (!res.ok && !data)) {
+            const fd = new FormData();
+            Object.entries(jsonPayload).forEach(([k, v]) => fd.append(k, String(v)));
+            res = await fetchWithTimeout('https://api.web3forms.com/submit', {
+              method: 'POST',
+              headers: { 'Accept': 'application/json' },
+              body: fd
+            }, 14000);
+            data = await res.json().catch(() => null);
+          }
+
+          if (res && res.ok && (!data || data.success !== false)) {
             return { ok: true, reason: 'Terkirim ke email kamu via Web3Forms! Cek inbox Gmail.' };
           }
           return {
             ok: false,
-            reason: (data && data.message) ? data.message : 'Access Key Web3Forms tidak valid atau ditolak.'
+            reason: (data && data.message) ? data.message : 'Server Web3Forms menolak permintaan (pastikan isi bukan teks acak/spam).'
           };
         }
 
@@ -3826,6 +3865,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
 
       inFlightSendPromise = (async () => {
         const result = await deliverAnswersPayload(target, userAnswers, false);
+        lastSendReason = result.reason || '';
         if (result.ok) {
           answersSentToServer = true;
         }
@@ -3903,8 +3943,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
         statusEl.classList.add('hidden');
         statusEl.textContent = '';
       }
-
-      // Hard timeout 10 detik agar tombol tidak pernah nyangkut selamanya
+      // Hard timeout 15 detik agar tombol tidak pernah nyangkut selamanya
       const waitDelivery = async () => {
         if (answersSentToServer) {
           await new Promise((r) => setTimeout(r, 350));
@@ -3921,7 +3960,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
       try {
         ok = await Promise.race([
           waitDelivery(),
-          new Promise((resolve) => setTimeout(() => resolve(false), 10000))
+          new Promise((resolve) => setTimeout(() => resolve(false), 15000))
         ]);
       } catch (err) {
         ok = false;
@@ -3940,6 +3979,7 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
           }
           showToast('Yeay! Jawaban kamu udah terkirim ke Abang 💌🌷', 3200);
         } else {
+          console.warn('Send to Abang failed reason:', lastSendReason);
           btn.disabled = false;
           btn.style.backgroundColor = '';
           btn.textContent = 'Coba Kirim Lagi ke Abang 💌';
