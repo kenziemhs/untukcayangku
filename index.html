@@ -1802,7 +1802,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
     <!-- =========================================================
          FLOATING MINI MUSIC PLAYER PILL (ANCHORED IN MOBILE FRAME)
          ========================================================= -->
-    <div id="music-player-pill" class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-40 hidden">
+    <div id="music-player-pill" class="hidden fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-full max-w-[430px] px-4 pointer-events-none z-40">
       <button onclick="toggleMusic()" class="pointer-events-auto flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-white/92 backdrop-blur-md shadow-lg border border-rose-100 text-left transition active:scale-95">
         <div id="vinyl-disc" class="w-8 h-8 rounded-full bg-stone-900 flex items-center justify-center relative shrink-0">
           <div class="w-2.5 h-2.5 rounded-full bg-rose-400"></div>
@@ -1815,7 +1815,7 @@ makasih udah selalu sabar ngadepin aku. pokoknya jangan bosen-bosen ya sama aku,
           <span id="music-icon">▶</span>
         </div>
       </button>
-      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://2z4lnstgyw6kp7x4zowhkl166vos63zjapwrxje7mw6tc9d3fv-h1039199418.scf.usercontent.goog/6c15f668-319f-45db-a5aa-1b9b8692aec6"></audio>
+      <audio id="custom-audio-el" loop="" playsinline="" webkit-playsinline="" preload="auto" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;" src="blob:https://3779asdluqsblhz6sttyae4ew7527mmdq5qlozooyjn4vkvs8d-h1039199418.scf.usercontent.goog/ba782187-5e24-4724-a588-9b8395de31d0"></audio>
     </div>
 
   </div> <!-- End #mobile-shell -->
@@ -2275,15 +2275,17 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
     let toneStepIdx = 0;
 
     // =========================================================
-    // TOAST NOTIFICATION (NO alert / confirm)
+    // TOAST NOTIFICATION & STORAGE (INDEXEDDB + FALLBACK)
     // =========================================================
-    function showToast(msg, duration = 2600) {
+    function showToast(message, duration = 2500) {
       const box = document.getElementById('toast-box');
       const inner = document.getElementById('toast-inner');
       if (!box || !inner) return;
-      inner.textContent = msg;
+
+      inner.textContent = message;
       box.classList.remove('opacity-0', '-translate-y-3');
       box.classList.add('opacity-100', 'translate-y-0');
+
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         box.classList.add('opacity-0', '-translate-y-3');
@@ -2291,165 +2293,602 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
       }, duration);
     }
 
-    // =========================================================
-    // INDEXEDDB PERSISTENCE & DATA MERGING
-    // =========================================================
-    function openGiftDB() {
+    function openDB() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          reject(new Error('IndexedDB unavailable'));
+        if (typeof indexedDB === 'undefined') {
+          reject(new Error('IndexedDB tidak tersedia'));
           return;
         }
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
           if (!db.objectStoreNames.contains(DB_STORE)) {
             db.createObjectStore(DB_STORE);
           }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Gagal membuka IndexedDB'));
       });
     }
 
-    function mergeWithDefault(raw, isEmbedded = false) {
-      const def = cloneDefaultData();
-      if (!raw || typeof raw !== 'object') return def;
+    function mergeWithDefault(raw, migrateAccidental = true) {
+      const base = cloneDefaultData();
+      if (!raw || typeof raw !== 'object') return base;
 
-      const mergedQuiz = [0, 1, 2].map((idx) => {
-        const item = Array.isArray(raw.quizPhotos) && raw.quizPhotos[idx] ? raw.quizPhotos[idx] : {};
-        return {
-          src: typeof item.src === 'string' ? item.src : '',
-          isCorrect: typeof item.isCorrect === 'boolean' ? item.isCorrect : idx === 0,
-          hint: item.hint || def.quizPhotos[idx].hint
-        };
-      });
-      if (!mergedQuiz.some((q) => q.isCorrect)) {
-        mergedQuiz[0].isCorrect = true;
-      }
-
-      let noteBody = typeof raw.noteBody === 'string' && raw.noteBody.trim() ? raw.noteBody : def.noteBody;
-      if (noteBody.trim() === ACCIDENTAL_NOTE_BODY.trim()) {
-        noteBody = def.noteBody;
-      }
-
-      let timeline = def.timeline;
-      if (Array.isArray(raw.timeline) && raw.timeline.length > 0) {
-        timeline = raw.timeline.map((item) => ({
-          src: item && typeof item.src === 'string' ? item.src : ''
-        }));
-        if (!isEmbedded && timeline.length < 10) {
-          while (timeline.length < 10) timeline.push({ src: '' });
+      if (Array.isArray(raw.quizPhotos) && raw.quizPhotos.length > 0) {
+        base.quizPhotos = [0, 1, 2].map((idx) => {
+          const item = raw.quizPhotos[idx] || {};
+          return {
+            src: typeof item.src === 'string' ? item.src : '',
+            isCorrect: typeof item.isCorrect === 'boolean' ? item.isCorrect : idx === 0,
+            hint: typeof item.hint === 'string' && item.hint ? item.hint : base.quizPhotos[idx].hint
+          };
+        });
+        if (!base.quizPhotos.some((p) => p.isCorrect)) {
+          base.quizPhotos[0].isCorrect = true;
         }
       }
 
-      return {
-        quizPhotos: mergedQuiz,
-        notePolaroid: typeof raw.notePolaroid === 'string' ? raw.notePolaroid : '',
-        storyCover: typeof raw.storyCover === 'string' ? raw.storyCover : '',
-        noteBody,
-        closingQuote: typeof raw.closingQuote === 'string' && raw.closingQuote.trim() ? raw.closingQuote : def.closingQuote,
-        notifyTarget: typeof raw.notifyTarget === 'string' ? raw.notifyTarget : '',
-        musicTitle: typeof raw.musicTitle === 'string' && raw.musicTitle.trim() ? raw.musicTitle : def.musicTitle,
-        customAudio: typeof raw.customAudio === 'string' ? raw.customAudio : '',
-        timeline
-      };
+      if (typeof raw.notePolaroid === 'string') base.notePolaroid = raw.notePolaroid;
+      if (typeof raw.storyCover === 'string') base.storyCover = raw.storyCover;
+
+      if (typeof raw.noteBody === 'string' && raw.noteBody.trim()) {
+        base.noteBody =
+          migrateAccidental && raw.noteBody.trim() === ACCIDENTAL_NOTE_BODY.trim()
+            ? DEFAULT_NOTE_BODY
+            : raw.noteBody;
+      }
+
+      if (typeof raw.closingQuote === 'string' && raw.closingQuote.trim()) {
+        base.closingQuote = raw.closingQuote;
+      }
+
+      if (typeof raw.notifyTarget === 'string') {
+        base.notifyTarget = raw.notifyTarget;
+      }
+
+      if (typeof raw.musicTitle === 'string' && raw.musicTitle.trim()) {
+        base.musicTitle = raw.musicTitle;
+      }
+
+      if (typeof raw.customAudio === 'string') {
+        base.customAudio = raw.customAudio;
+      }
+
+      if (Array.isArray(raw.timeline) && raw.timeline.length > 0) {
+        base.timeline = raw.timeline.map((t) => ({
+          src: t && typeof t.src === 'string' ? t.src : ''
+        }));
+      }
+
+      return base;
     }
 
     async function loadAppData() {
-      // Prioritaskan data tertanam saat dibuka dari file index.html hasil export
+      // Prioritaskan data yang tertanam pada file index.html hasil export hosting
       if (window.__EMBEDDED_DATA__ && typeof window.__EMBEDDED_DATA__ === 'object') {
-        appData = mergeWithDefault(window.__EMBEDDED_DATA__, true);
+        appData = mergeWithDefault(window.__EMBEDDED_DATA__, false);
         return;
       }
 
       try {
-        const db = await openGiftDB();
-        const saved = await new Promise((resolve, reject) => {
+        const db = await openDB();
+        const stored = await new Promise((resolve, reject) => {
           const tx = db.transaction(DB_STORE, 'readonly');
-          const req = tx.objectStore(DB_STORE).get(DB_KEY);
-          req.onsuccess = () => resolve(req.result);
+          const store = tx.objectStore(DB_STORE);
+          const req = store.get(DB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => reject(req.error);
         });
-        if (saved && typeof saved === 'object') {
-          appData = mergeWithDefault(saved, false);
+        if (stored) {
+          appData = mergeWithDefault(stored, true);
           return;
         }
       } catch (err) {
-        console.warn('IndexedDB load fallback:', err);
+        console.warn('IndexedDB read fallback:', err);
       }
 
       try {
-        const ls = localStorage.getItem(DB_KEY);
-        if (ls) {
-          appData = mergeWithDefault(JSON.parse(ls), false);
+        const fallbackRaw = localStorage.getItem(DB_KEY);
+        if (fallbackRaw) {
+          appData = mergeWithDefault(JSON.parse(fallbackRaw), true);
+          return;
         }
       } catch (err) {
-        console.warn('localStorage load fallback:', err);
+        console.warn('localStorage read skipped:', err);
       }
+
+      appData = cloneDefaultData();
     }
 
     async function saveAppData() {
       try {
-        const db = await openGiftDB();
+        const db = await openDB();
         await new Promise((resolve, reject) => {
           const tx = db.transaction(DB_STORE, 'readwrite');
-          tx.objectStore(DB_STORE).put(appData, DB_KEY);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
+          const store = tx.objectStore(DB_STORE);
+          const req = store.put(appData, DB_KEY);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
         });
       } catch (err) {
-        console.warn('IndexedDB save fallback:', err);
-        try {
-          localStorage.setItem(DB_KEY, JSON.stringify(appData));
-        } catch (lsErr) {
-          console.warn('localStorage save skipped (size limit):', lsErr);
-        }
+        console.warn('IndexedDB save failed:', err);
       }
     }
 
     function loadSavedAnswers() {
       try {
-        const raw = localStorage.getItem(ANSWERS_KEY);
+        const isExported = document.body.getAttribute('data-exported') === 'true';
+        const storage = isExported ? sessionStorage : localStorage;
+        const raw = storage.getItem(ANSWERS_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          userAnswers = { ...userAnswers, ...parsed };
+          userAnswers = {
+            name: typeof parsed.name === 'string' ? parsed.name : '',
+            age: typeof parsed.age === 'string' ? parsed.age : '',
+            duration: typeof parsed.duration === 'string' ? parsed.duration : '',
+            like: typeof parsed.like === 'string' ? parsed.like : '',
+            dislike: typeof parsed.dislike === 'string' ? parsed.dislike : ''
+          };
         }
       } catch (err) {
-        console.warn('Could not load saved answers:', err);
+        console.warn('loadSavedAnswers skipped:', err);
       }
     }
 
     function saveUserAnswers() {
       try {
-        localStorage.setItem(ANSWERS_KEY, JSON.stringify(userAnswers));
+        const isExported = document.body.getAttribute('data-exported') === 'true';
+        const storage = isExported ? sessionStorage : localStorage;
+        storage.setItem(ANSWERS_KEY, JSON.stringify(userAnswers));
       } catch (err) {
-        console.warn('Could not save answers:', err);
+        console.warn('saveUserAnswers skipped:', err);
       }
     }
 
     // =========================================================
-    // TULIP BLOOM INTRO ANIMATION & FLOATING DECORATIONS
+    // FULL-SCREEN WATERCOLOR FLORAL BLOOM INTRO (CANVAS ENGINE)
     // =========================================================
-    function createTulipSVG(colorMain, colorShade, scale = 1) {
-      return `
-        <svg viewBox="0 0 64 90" width="${Math.round(64 * scale)}" height="${Math.round(90 * scale)}" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M32 88 C31 70, 32 54, 32 38" stroke="#7A9759" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M31 78 C18 68, 12 56, 16 46 C24 52, 29 64, 31 78 Z" fill="#638A68" opacity="0.88"/>
-          <path d="M33 74 C44 65, 50 54, 47 45 C40 51, 35 62, 33 74 Z" fill="#7CA07A" opacity="0.82"/>
-          <path d="M32 42 C18 40, 12 24, 18 10 C26 15, 31 27, 32 42 Z" fill="${colorShade}"/>
-          <path d="M32 42 C46 40, 52 24, 46 10 C38 15, 33 27, 32 42 Z" fill="${colorShade}"/>
-          <path d="M32 43 C21 41, 20 20, 32 6 C44 20, 43 41, 32 43 Z" fill="${colorMain}"/>
-        </svg>
-      `;
+    function traceOrganicPetal(ctx, len, wid, notch = 0, curl = 0) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(
+        -wid * 0.65, -len * 0.24,
+        -wid * 0.92, -len * 0.72,
+        -wid * (0.28 + notch * 0.2), -len * 0.96
+      );
+      if (notch > 0) {
+        ctx.quadraticCurveTo(curl * 4, -len * (1.02 - notch * 0.14), wid * (0.28 + notch * 0.2), -len * 0.96);
+      } else {
+        ctx.quadraticCurveTo(curl * 5, -len * 1.07, wid * 0.28, -len * 0.96);
+      }
+      ctx.bezierCurveTo(
+        wid * 0.92, -len * 0.72,
+        wid * 0.65, -len * 0.24,
+        0, 0
+      );
+      ctx.closePath();
+    }
+
+    function paintWatercolorPetal(ctx, len, wid, opts) {
+      const {
+        baseColor,
+        midColor,
+        tipColor,
+        edgeColor,
+        veinColor,
+        notch = 0,
+        curl = 0,
+        veinCount = 9
+      } = opts;
+
+      ctx.save();
+      traceOrganicPetal(ctx, len, wid, notch, curl);
+
+      // Opaque paper-white undercoat so overlapping flowers stay crisp and luminous
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fill();
+
+      // Main watercolor gradient wash
+      const grad = ctx.createLinearGradient(0, 0, curl * 12, -len);
+      grad.addColorStop(0, baseColor);
+      grad.addColorStop(0.48, midColor);
+      grad.addColorStop(0.86, tipColor);
+      grad.addColorStop(1, edgeColor);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Clip interior for brushed highlights, watercolor pigment pools & botanical veins
+      ctx.save();
+      ctx.clip();
+
+      // Soft side fold shadow
+      const sideShadow = ctx.createLinearGradient(-wid, -len * 0.5, wid, -len * 0.5);
+      sideShadow.addColorStop(0, edgeColor + '66');
+      sideShadow.addColorStop(0.35, 'rgba(255,255,255,0)');
+      sideShadow.addColorStop(0.65, 'rgba(255,255,255,0.22)');
+      sideShadow.addColorStop(1, edgeColor + '55');
+      ctx.fillStyle = sideShadow;
+      ctx.fillRect(-wid * 1.2, -len * 1.15, wid * 2.4, len * 1.25);
+
+      // Luminous watercolor highlight glow near upper center
+      const sheen = ctx.createRadialGradient(wid * 0.1, -len * 0.64, 2, 0, -len * 0.62, wid * 0.72);
+      sheen.addColorStop(0, 'rgba(255, 255, 255, 0.68)');
+      sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheen;
+      ctx.beginPath();
+      ctx.ellipse(wid * 0.08, -len * 0.64, wid * 0.55, len * 0.32, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fine botanical radiating petal veins
+      ctx.strokeStyle = veinColor;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < veinCount; i++) {
+        const frac = veinCount === 1 ? 0 : (i / (veinCount - 1)) * 2 - 1;
+        ctx.lineWidth = Math.abs(frac) < 0.2 ? 1.15 : 0.75;
+        ctx.globalAlpha = 0.28 + (1 - Math.abs(frac)) * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(frac * 2.5, -2);
+        ctx.quadraticCurveTo(
+          frac * wid * 0.45,
+          -len * 0.46,
+          frac * wid * 0.72,
+          -len * (0.86 - Math.abs(frac) * 0.14)
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Crisp pigment-dried watercolor rim
+      traceOrganicPetal(ctx, len, wid, notch, curl);
+      ctx.strokeStyle = edgeColor;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGoldenSeedCenter(ctx, radius, outerRing, innerTone) {
+      ctx.save();
+      const base = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, 2, 0, 0, radius);
+      base.addColorStop(0, '#FFE484');
+      base.addColorStop(0.55, innerTone || '#E89B2D');
+      base.addColorStop(1, outerRing || '#8A4312');
+      ctx.fillStyle = base;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Textured pollen seeds in golden-angle phyllotaxis spiral
+      const count = Math.round(radius * 3.2);
+      for (let i = 0; i < count; i++) {
+        const r = Math.sqrt((i + 0.5) / count) * (radius * 0.88);
+        const theta = i * 2.39996;
+        const px = Math.cos(theta) * r;
+        const py = Math.sin(theta) * r;
+        ctx.fillStyle = r < radius * 0.45 ? '#FFF3B8' : (i % 2 === 0 ? '#D97B18' : '#7C3A0E');
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.2, radius * 0.085), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawStamenBurst(ctx, radius, filamentColor, antherColor, coreColor) {
+      ctx.save();
+      // Deep soft center halo
+      const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, radius * 0.78);
+      halo.addColorStop(0, coreColor);
+      halo.addColorStop(0.6, coreColor + '70');
+      halo.addColorStop(1, coreColor + '00');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      const count = 22;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.06;
+        const len = radius * (0.62 + (i % 4) * 0.14);
+        const ex = Math.cos(angle) * len;
+        const ey = Math.sin(angle) * len;
+        const mx = Math.cos(angle + 0.12) * len * 0.55;
+        const my = Math.sin(angle + 0.12) * len * 0.55;
+
+        ctx.strokeStyle = filamentColor;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(mx, my, ex, ey);
+        ctx.stroke();
+
+        ctx.fillStyle = antherColor;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 2.4, 1.5, angle, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tiny pistil bead in exact center
+      ctx.fillStyle = '#FFFDF5';
+      ctx.strokeStyle = filamentColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function createFivePetalBlossomSprite(palette) {
+      const size = 250;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.translate(size / 2, size / 2);
+
+      // Subtle petal drop shadow inside flower
+      const count = 5;
+      for (let i = 0; i < count; i++) {
+        ctx.save();
+        const angle = (i / count) * Math.PI * 2 + (i % 2) * 0.04;
+        ctx.rotate(angle);
+        ctx.shadowColor = 'rgba(42, 24, 30, 0.16)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 2;
+        paintWatercolorPetal(ctx, 98 + (i % 2) * 6, 54 + (i % 3) * 4, {
+          baseColor: palette.base,
+          midColor: palette.mid,
+          tipColor: palette.tip,
+          edgeColor: palette.edge,
+          veinColor: palette.vein,
+          notch: 0.72,
+          curl: (i % 2 === 0 ? 1 : -1) * 0.7,
+          veinCount: 11
+        });
+        ctx.restore();
+      }
+
+      drawStamenBurst(ctx, 36, palette.filament, palette.anther, palette.core);
+      return c;
+    }
+
+    function createMultiPetalDaisySprite(palette) {
+      const size = 260;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.translate(size / 2, size / 2);
+
+      // Back ring of slender pointed daisy petals
+      const backCount = 13;
+      for (let i = 0; i < backCount; i++) {
+        ctx.save();
+        const angle = (i / backCount) * Math.PI * 2;
+        ctx.rotate(angle);
+        paintWatercolorPetal(ctx, 108 + (i % 3) * 5, 25 + (i % 2) * 3, {
+          baseColor: palette.backBase,
+          midColor: palette.mid,
+          tipColor: palette.tip,
+          edgeColor: palette.edge,
+          veinColor: palette.vein,
+          notch: 0,
+          curl: ((i % 3) - 1) * 0.5,
+          veinCount: 7
+        });
+        ctx.restore();
+      }
+
+      // Front staggered luminous petals
+      const frontCount = 11;
+      for (let i = 0; i < frontCount; i++) {
+        ctx.save();
+        const angle = ((i + 0.45) / frontCount) * Math.PI * 2;
+        ctx.rotate(angle);
+        ctx.shadowColor = 'rgba(20, 26, 36, 0.18)';
+        ctx.shadowBlur = 4;
+        paintWatercolorPetal(ctx, 92 + (i % 2) * 6, 22, {
+          baseColor: palette.frontBase,
+          midColor: palette.tip,
+          tipColor: palette.highlight,
+          edgeColor: palette.edge,
+          veinColor: palette.vein,
+          notch: 0,
+          curl: (i % 2 === 0 ? 0.4 : -0.4),
+          veinCount: 5
+        });
+        ctx.restore();
+      }
+
+      drawGoldenSeedCenter(ctx, 27, palette.centerRing, palette.centerFill);
+      return c;
+    }
+
+    function createPeachRoseSprite(palette) {
+      const size = 250;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.translate(size / 2, size / 2);
+
+      const rings = [
+        { count: 8, len: 98, wid: 50, rotOffset: 0.1 },
+        { count: 7, len: 74, wid: 40, rotOffset: 0.48 },
+        { count: 6, len: 50, wid: 30, rotOffset: 0.22 },
+        { count: 5, len: 32, wid: 21, rotOffset: 0.6 }
+      ];
+
+      rings.forEach((ring, rIdx) => {
+        for (let i = 0; i < ring.count; i++) {
+          ctx.save();
+          ctx.rotate((i / ring.count) * Math.PI * 2 + ring.rotOffset);
+          ctx.shadowColor = 'rgba(130, 48, 28, 0.2)';
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetY = 2;
+          paintWatercolorPetal(ctx, ring.len + (i % 2) * 4, ring.wid, {
+            baseColor: rIdx >= 2 ? palette.deep : palette.base,
+            midColor: palette.mid,
+            tipColor: palette.tip,
+            edgeColor: palette.edge,
+            veinColor: palette.vein,
+            notch: 0.45,
+            curl: (i % 2 === 0 ? 0.5 : -0.5),
+            veinCount: Math.max(5, 10 - rIdx * 2)
+          });
+          ctx.restore();
+        }
+      });
+
+      drawGoldenSeedCenter(ctx, 18, '#A9491B', '#F4B44B');
+      return c;
+    }
+
+    function getBloomSprites() {
+      if (bloomSpritesCache) return bloomSpritesCache;
+
+      const blueDaisies = [
+        createMultiPetalDaisySprite({
+          backBase: '#1C6DA6',
+          frontBase: '#2F8BC4',
+          mid: '#52A9DC',
+          tip: '#AEDAF2',
+          highlight: '#E5F5FC',
+          edge: '#1F6A9E',
+          vein: '#15507D',
+          centerRing: '#8F4812',
+          centerFill: '#F2A92C'
+        }),
+        createMultiPetalDaisySprite({
+          backBase: '#2277B5',
+          frontBase: '#459CD4',
+          mid: '#79C0EB',
+          tip: '#CBE9F9',
+          highlight: '#F2FAFE',
+          edge: '#2979B2',
+          vein: '#1A5A8C',
+          centerRing: '#824112',
+          centerFill: '#F5B83D'
+        })
+      ];
+
+      const charcoalDaisies = [
+        createMultiPetalDaisySprite({
+          backBase: '#2D3136',
+          frontBase: '#4C5259',
+          mid: '#9AA1A8',
+          tip: '#E4E7EA',
+          highlight: '#FFFFFF',
+          edge: '#343940',
+          vein: '#23272B',
+          centerRing: '#9A430D',
+          centerFill: '#F59F1D'
+        })
+      ];
+
+      const blossoms = [
+        // Bright Cherry-Blossom Pink
+        createFivePetalBlossomSprite({
+          base: '#C94173',
+          mid: '#F28BB0',
+          tip: '#FCD5E3',
+          edge: '#D8638E',
+          vein: '#992853',
+          core: '#7C1A3F',
+          filament: '#5E1630',
+          anther: '#F5B942'
+        }),
+        // Luminous Soft Blush Sakura
+        createFivePetalBlossomSprite({
+          base: '#D97B8D',
+          mid: '#F5BCC8',
+          tip: '#FCE7EC',
+          edge: '#D78A9A',
+          vein: '#9C4D5E',
+          core: '#8C3B4D',
+          filament: '#5D2A36',
+          anther: '#F2C166'
+        }),
+        // Cerulean 5-Petal Blue Flower with Orange/White Stamens
+        createFivePetalBlossomSprite({
+          base: '#1B6CA3',
+          mid: '#54A7DA',
+          tip: '#BDE3F7',
+          edge: '#2675AB',
+          vein: '#17527F',
+          core: '#134975',
+          filament: '#E87424',
+          anther: '#FFB833'
+        }),
+        // Sky-Blue Soft 5-Petal Flower with White Stamens
+        createFivePetalBlossomSprite({
+          base: '#2D85BF',
+          mid: '#73BEE8',
+          tip: '#D4EEFC',
+          edge: '#3A8DC4',
+          vein: '#226596',
+          core: '#1C5B8A',
+          filament: '#FFFFFF',
+          anther: '#FFE9A3'
+        }),
+        // Creamy Ivory-White Blossom with Soft Yellow-Olive Heart
+        createFivePetalBlossomSprite({
+          base: '#D5C77E',
+          mid: '#F7F1D8',
+          tip: '#FFFDF8',
+          edge: '#C7BEA5',
+          vein: '#9E936C',
+          core: '#B59D3C',
+          filament: '#7D6A23',
+          anther: '#F2BE38'
+        })
+      ];
+
+      const peachRoses = [
+        createPeachRoseSprite({
+          deep: '#C64E2D',
+          base: '#E26C48',
+          mid: '#F69A76',
+          tip: '#FCD6C4',
+          edge: '#D86B49',
+          vein: '#A64224'
+        }),
+        createPeachRoseSprite({
+          deep: '#D45C3E',
+          base: '#EC8260',
+          mid: '#FAB293',
+          tip: '#FFE3D4',
+          edge: '#DE7B5B',
+          vein: '#B04F33'
+        })
+      ];
+
+      bloomSpritesCache = {
+        all: [
+          blueDaisies[0],
+          blossoms[0],
+          peachRoses[0],
+          blossoms[2],
+          blossoms[1],
+          charcoalDaisies[0],
+          blossoms[4],
+          peachRoses[1],
+          blueDaisies[1],
+          blossoms[3],
+          blossoms[0],
+          peachRoses[0]
+        ]
+      };
+      return bloomSpritesCache;
     }
 
     function playTulipBloom() {
       const overlay = document.getElementById('tulip-bloom-overlay');
-      const canvas = document.getElementById('tulip-canvas');
+      const container = document.getElementById('tulip-canvas');
       const badge = document.getElementById('tulip-intro-badge');
-      if (!overlay || !canvas) return;
+      if (!overlay || !container) return;
 
       if (bloomAutoTimer) clearTimeout(bloomAutoTimer);
       if (bloomBadgeTimer) clearTimeout(bloomBadgeTimer);
@@ -2462,47 +2901,163 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
         badge.classList.add('opacity-0');
       }
 
-      const palette = [
-        ['#F08CA2', '#D8637D'],
-        ['#C485CC', '#9E57A8'],
-        ['#F4A593', '#DC6C5B'],
-        ['#F7C4D0', '#E38FA3'],
-        ['#E89B7C', '#C97054']
-      ];
+      const sprites = getBloomSprites().all;
+      container.innerHTML = '';
 
-      canvas.innerHTML = '';
-      const count = 14;
-      for (let i = 0; i < count; i++) {
-        const [main, shade] = palette[i % palette.length];
-        const wrap = document.createElement('div');
-        const leftPct = 6 + ((i * 7.2) % 86);
-        const topPct = 10 + ((i * 19) % 74);
-        const rot = ((i % 2 === 0 ? 1 : -1) * (6 + (i % 5) * 4));
-        const sc = 0.78 + (i % 4) * 0.16;
-        wrap.className = 'absolute transition-all duration-700 ease-out pointer-events-none';
-        wrap.style.left = `${leftPct}%`;
-        wrap.style.top = `${topPct}%`;
-        wrap.style.transform = `translate(-50%, -50%) scale(0.15) rotate(${rot}deg)`;
-        wrap.style.opacity = '0';
-        wrap.innerHTML = createTulipSVG(main, shade, sc);
-        canvas.appendChild(wrap);
+      const canvas = document.createElement('canvas');
+      canvas.className = 'w-full h-full block';
+      container.appendChild(canvas);
 
-        setTimeout(() => {
-          wrap.style.transform = `translate(-50%, -50%) scale(1) rotate(${rot}deg)`;
-          wrap.style.opacity = '0.92';
-        }, 70 + i * 95);
+      const width = overlay.clientWidth || Math.min(window.innerWidth, 430);
+      const height = overlay.clientHeight || window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // Deterministic pseudo-random generator for rich, balanced botanical coverage
+      let seed = 7391;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      const items = [];
+      let spriteCursor = 0;
+      const nextSprite = () => {
+        const sp = sprites[(spriteCursor + Math.floor(rand() * 2)) % sprites.length];
+        spriteCursor++;
+        return sp;
+      };
+
+      // Layer 1: Dense edge-to-edge base floral carpet (overflows margins so zero blank gaps remain)
+      const baseCols = 4;
+      const baseRows = 7;
+      const cw1 = width / baseCols;
+      const ch1 = height / baseRows;
+      for (let r = 0; r <= baseRows; r++) {
+        for (let c = 0; c <= baseCols; c++) {
+          const x = c * cw1 + (rand() - 0.5) * cw1 * 0.55;
+          const y = r * ch1 + (rand() - 0.5) * ch1 * 0.55;
+          const distNorm = Math.hypot((x - width / 2) / (width * 0.65), (y - height / 2) / (height * 0.65));
+          items.push({
+            layer: 1,
+            sprite: nextSprite(),
+            x,
+            y,
+            size: 152 + rand() * 56,
+            rot: rand() * Math.PI * 2,
+            swayAmp: 0.02 + rand() * 0.02,
+            swayPhase: rand() * Math.PI * 2,
+            delay: 40 + distNorm * 420 + rand() * 180,
+            dur: 740 + rand() * 260
+          });
+        }
       }
+
+      // Layer 2: Mid-sized vibrant blossoms overlapping intersections
+      const midCols = 4;
+      const midRows = 7;
+      const cw2 = width / midCols;
+      const ch2 = height / midRows;
+      for (let r = 0; r < midRows; r++) {
+        for (let c = 0; c < midCols; c++) {
+          const x = (c + 0.5) * cw2 + (rand() - 0.5) * cw2 * 0.6;
+          const y = (r + 0.5) * ch2 + (rand() - 0.5) * ch2 * 0.6;
+          const distNorm = Math.hypot((x - width / 2) / (width * 0.6), (y - height / 2) / (height * 0.6));
+          items.push({
+            layer: 2,
+            sprite: nextSprite(),
+            x,
+            y,
+            size: 112 + rand() * 44,
+            rot: rand() * Math.PI * 2,
+            swayAmp: 0.025 + rand() * 0.02,
+            swayPhase: rand() * Math.PI * 2,
+            delay: 220 + distNorm * 520 + rand() * 240,
+            dur: 780 + rand() * 280
+          });
+        }
+      }
+
+      // Layer 3: Crisp hero foreground accent flowers popping on top
+      for (let i = 0; i < 20; i++) {
+        const x = (0.06 + rand() * 0.88) * width;
+        const y = (0.05 + rand() * 0.90) * height;
+        items.push({
+          layer: 3,
+          sprite: nextSprite(),
+          x,
+          y,
+          size: 74 + rand() * 42,
+          rot: rand() * Math.PI * 2,
+          swayAmp: 0.03 + rand() * 0.025,
+          swayPhase: rand() * Math.PI * 2,
+          delay: 480 + rand() * 650,
+          dur: 720 + rand() * 260
+        });
+      }
+
+      items.sort((a, b) => a.layer - b.layer || a.delay - b.delay);
+
+      const easeOutBack = (t) => {
+        const c1 = 1.45;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      const startTime = performance.now();
+
+      const renderFrame = (now) => {
+        if (tulipDismissed) return;
+        const elapsed = now - startTime;
+
+        // Warm creamy botanical paper background
+        ctx.fillStyle = '#FCF9F4';
+        ctx.fillRect(0, 0, width, height);
+
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const rawT = (elapsed - it.delay) / it.dur;
+          if (rawT <= 0) continue;
+          const t = Math.min(1, rawT);
+          const scale = Math.max(0.01, easeOutBack(t));
+          const alpha = Math.min(1, t * 2.2);
+          const sway = Math.sin(elapsed * 0.0018 + it.swayPhase) * it.swayAmp;
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(it.x, it.y);
+          ctx.rotate(it.rot + (1 - t) * 0.32 + sway);
+          ctx.scale(scale, scale);
+
+          // Soft 3D paper-cut collage shadow beneath each flower
+          ctx.shadowColor = 'rgba(44, 24, 32, 0.24)';
+          ctx.shadowBlur = 11;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
+
+          ctx.drawImage(it.sprite, -it.size / 2, -it.size / 2, it.size, it.size);
+          ctx.restore();
+        }
+
+        bloomRafId = requestAnimationFrame(renderFrame);
+      };
+
+      bloomRafId = requestAnimationFrame(renderFrame);
 
       bloomBadgeTimer = setTimeout(() => {
         if (badge && !tulipDismissed) {
           badge.classList.remove('opacity-0');
           badge.classList.add('opacity-100');
         }
-      }, 650);
+      }, 950);
 
       bloomAutoTimer = setTimeout(() => {
         dismissTulipBloom();
-      }, 3100);
+      }, 3400);
     }
 
     function dismissTulipBloom() {
@@ -2510,6 +3065,10 @@ maaf ya kalo kadang aku suka nyebelin atau bikin kamu geregetan, tapi percayalah
       tulipDismissed = true;
       if (bloomAutoTimer) clearTimeout(bloomAutoTimer);
       if (bloomBadgeTimer) clearTimeout(bloomBadgeTimer);
+      if (bloomRafId) {
+        cancelAnimationFrame(bloomRafId);
+        bloomRafId = null;
+      }
       const overlay = document.getElementById('tulip-bloom-overlay');
       if (!overlay) return;
       overlay.classList.add('parting');
